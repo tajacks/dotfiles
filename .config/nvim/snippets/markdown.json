@@ -1,0 +1,22 @@
+{
+  "Callout": {
+    "prefix": "callout",
+    "body": ["> [!${1|NOTE,TIP,IMPORTANT,WARNING,CAUTION|}]", "> ${0}"]
+  },
+  "Collapsible section": {
+    "prefix": "details",
+    "body": ["<details>", "<summary>${1:Summary}</summary>", "", "${0}", "", "</details>"]
+  },
+  "Code block": {
+    "prefix": "code",
+    "body": ["```${1:lua}", "${0}", "```"]
+  },
+  "Mermaid flowchart": {
+    "prefix": "mermaid",
+    "body": ["```mermaid", "flowchart ${1|LR,TD|}", "  A[${2:Start}] --> B[${3:End}]", "```"]
+  },
+  "Front matter": {
+    "prefix": "front",
+    "body": ["---", "title: ${1:Title}", "date: $CURRENT_YEAR-$CURRENT_MONTH-$CURRENT_DATE", "---", "", "${0}"]
+  }
+}

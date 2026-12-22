@@ -14,7 +14,7 @@ Press `<C-]>` on a link to follow it, and `<C-o>` to come back.
     Read and edit JSON or YAML ....................... |manual-json|
     Work in a project ................................ |manual-project|
     The file tree .................................... |manual-tree|
-    Gleam and Lua .................................... |manual-code|
+    Gleam, Elixir and Lua ............................ |manual-code|
     Find things ...................................... |manual-find|
     Get out of a jam ................................. |manual-jam|
     Keep it updated .................................. |manual-update|
@@ -121,7 +121,7 @@ Show or hide hidden files                   `H`
 List every tree key                         `?`
 
 ------------------------------------------------------------------------------
-Gleam and Lua                                                    *manual-code*
+Gleam, Elixir and Lua                                            *manual-code*
 
 To                                          Press~
 Show documentation                          `K`
@@ -134,7 +134,9 @@ Outline of the file                         `gO`
 Comment a line, a selection                 `gcc`  `gc`
 Hide or reopen the parameter popup          `<C-k>`  while typing
 
-- Saving formats Gleam and Lua files.
+- Saving formats Gleam, Elixir and Lua files.
+- The first Elixir file you open in a project takes about half a minute before
+  errors and completion appear, while the language server builds.
 - A popup showing a function's parameters opens when you type ( and stays
   open as you add arguments.
 
@@ -221,8 +223,9 @@ The machine has to provide:
   it, both still work inside a git repository.
 - Node, for JSON and YAML errors, formatting and completion.
 - Gleam, for Gleam files.
+- Elixir, for Elixir files.
 
-Without Node or Gleam, that language falls back to colours, folding and
-indent.
+Without Node, Gleam or Elixir, that language falls back to colours, folding
+and indent.
 
  vim:tw=78:ts=8:sw=4:sts=4:et:ft=help:norl:

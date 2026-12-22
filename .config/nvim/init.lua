@@ -88,6 +88,9 @@ vim.pack.add({
   gh 'WhoIsSethDaniel/mason-tool-installer.nvim',
   { src = gh 'saghen/blink.cmp', version = vim.version.range '1.*' },
   gh 'folke/lazydev.nvim',
+  gh 'MeanderingProgrammer/render-markdown.nvim',
+  gh 'brianhuster/live-preview.nvim',
+  gh 'Kicamon/markdown-table-mode.nvim',
 }, { confirm = false }) -- Install on a new machine without prompting
 
 vim.keymap.set('n', '<leader>pu', vim.pack.update, { desc = 'Update plugins' })
@@ -113,6 +116,7 @@ require('which-key').setup {
   spec = {
     { '<leader>s', group = 'Search' },
     { '<leader>p', group = 'Plugins' },
+    { '<leader>m', group = 'Markdown' },
   },
 }
 
@@ -175,6 +179,7 @@ require('mason').setup()
 
 -- The JSON and YAML servers run on Node. Without it those files get treesitter only.
 local has_node = vim.fn.executable 'node' == 1 and vim.fn.executable 'npm' == 1
+local has_elixir = vim.fn.executable 'elixir' == 1
 
 local tools = {
   'tree-sitter-cli', -- Builds treesitter parsers
@@ -184,12 +189,15 @@ local tools = {
 if has_node then
   vim.list_extend(tools, { 'json-lsp', 'yaml-language-server' })
 end
+if has_elixir then
+  table.insert(tools, 'expert') -- Elixir language server
+end
 require('mason-tool-installer').setup { ensure_installed = tools }
 
 -- [[ Treesitter ]]
 -- Neovim bundles parsers for Lua, Markdown, Vimscript and help files
 local treesitter = require 'nvim-treesitter'
-local parsers = { 'json', 'yaml', 'gleam' }
+local parsers = { 'json', 'yaml', 'gleam', 'elixir', 'heex', 'eex', 'html' }
 vim.treesitter.language.register('json', 'jsonc')
 
 local function treesitter_attach(buf)
@@ -232,7 +240,7 @@ end
 
 vim.api.nvim_create_autocmd('FileType', {
   group = vim.api.nvim_create_augroup('treesitter-attach', { clear = true }),
-  pattern = { 'json', 'jsonc', 'yaml', 'gleam' },
+  pattern = { 'json', 'jsonc', 'yaml', 'gleam', 'elixir', 'eelixir', 'heex' },
   callback = function(args)
     treesitter_attach(args.buf)
   end,
@@ -293,12 +301,27 @@ vim.lsp.config('gleam', {
   root_markers = { 'gleam.toml', '.git' },
 })
 
+vim.lsp.config('expert', {
+  cmd = { 'expert', '--stdio' },
+  filetypes = { 'elixir', 'eelixir', 'heex' },
+  root_dir = function(buf, on_dir)
+    -- The outer of two mix.exs files is an umbrella project's root
+    local found = vim.fs.find('mix.exs', { upward = true, limit = 2, path = vim.api.nvim_buf_get_name(buf) })
+    if #found > 0 then
+      on_dir(vim.fs.dirname(found[#found]))
+    end
+  end,
+})
+
 local servers = { 'lua_ls', 'stylua' }
 if has_node then
   vim.list_extend(servers, { 'jsonls', 'yamlls' })
 end
 if vim.fn.executable 'gleam' == 1 then
   table.insert(servers, 'gleam')
+end
+if has_elixir then
+  table.insert(servers, 'expert')
 end
 vim.lsp.enable(servers)
 
@@ -321,9 +344,94 @@ end, { desc = 'Format buffer' })
 
 vim.api.nvim_create_autocmd('BufWritePre', {
   group = vim.api.nvim_create_augroup('format-on-save', { clear = true }),
-  pattern = { '*.lua', '*.gleam' },
+  pattern = { '*.lua', '*.gleam', '*.ex', '*.exs', '*.heex' },
   callback = function(args)
     format(args.buf)
+  end,
+})
+
+-- [[ Markdown ]]
+-- Renders headings, tables, checkboxes and callouts inside the buffer
+require('render-markdown').setup { completions = { lsp = { enabled = true } } }
+-- :Mtm toggles realigning a table as you type
+require('markdown-table-mode').setup()
+
+-- :Table 4 3 inserts 4 columns and 3 body rows. <Tab> moves between cells.
+local function insert_table(opts)
+  local cols = tonumber(opts.fargs[1]) or 3
+  local rows = tonumber(opts.fargs[2]) or 2
+  local stop = 0
+  local function line(label)
+    local cells = {}
+    for col = 1, cols do
+      stop = stop + 1
+      cells[col] = ('${%d:%s%d}'):format(stop, label, col)
+    end
+    return '| ' .. table.concat(cells, ' | ') .. ' |'
+  end
+  local lines = { line 'Header', '|' .. (' --- |'):rep(cols) }
+  for _ = 1, rows do
+    table.insert(lines, line 'cell')
+  end
+  -- Start on a fresh line if this one has text
+  if vim.api.nvim_get_current_line() ~= '' then
+    local row = vim.api.nvim_win_get_cursor(0)[1]
+    vim.api.nvim_buf_set_lines(0, row, row, false, { '', '' })
+    vim.api.nvim_win_set_cursor(0, { row + 2, 0 })
+  end
+  vim.snippet.expand(table.concat(lines, '\n'))
+end
+
+-- Turns selected CSV or tab-separated lines into a table. Does not handle quoted commas.
+local function table_from_csv(opts)
+  local input = vim.api.nvim_buf_get_lines(0, opts.line1 - 1, opts.line2, false)
+  if input[1] == '' then
+    return
+  end
+  local separator = input[1]:find '\t' and '\t' or ','
+  local output = {}
+  for i, text in ipairs(input) do
+    local cells = vim.split(text, separator, { plain = true })
+    for c, cell in ipairs(cells) do
+      cells[c] = vim.trim(cell):gsub('|', '\\|')
+    end
+    table.insert(output, '| ' .. table.concat(cells, ' | ') .. ' |')
+    if i == 1 then
+      table.insert(output, '|' .. (' --- |'):rep(#cells))
+    end
+  end
+  vim.api.nvim_buf_set_lines(0, opts.line1 - 1, opts.line2, false, output)
+end
+
+vim.api.nvim_create_autocmd('FileType', {
+  group = vim.api.nvim_create_augroup('markdown-writing', { clear = true }),
+  pattern = 'markdown',
+  callback = function(args)
+    local buf = args.buf
+    -- Wrap on screen only. Hard wrapping at textwidth would split long table rows.
+    vim.bo[buf].textwidth = 0
+    vim.wo[0][0].wrap = true
+    vim.wo[0][0].linebreak = true
+    vim.wo[0][0].spell = true
+    vim.wo[0][0].foldmethod = 'expr'
+    vim.wo[0][0].foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+
+    local function map(mode, lhs, rhs, desc, extra_opts)
+      vim.keymap.set(mode, lhs, rhs, vim.tbl_extend('force', { buffer = buf, desc = desc }, extra_opts or {}))
+    end
+    -- Move by screen line unless a count is given
+    map('n', 'j', "v:count == 0 ? 'gj' : 'j'", 'Down', { expr = true })
+    map('n', 'k', "v:count == 0 ? 'gk' : 'k'", 'Up', { expr = true })
+
+    vim.api.nvim_buf_create_user_command(buf, 'Table', insert_table, { nargs = '*' })
+    vim.api.nvim_buf_create_user_command(buf, 'TableFromCsv', table_from_csv, { range = true })
+
+    map('n', '<leader>mr', '<cmd>RenderMarkdown toggle<CR>', 'Toggle rendering')
+    map('n', '<leader>mp', '<cmd>LivePreview start<CR>', 'Preview in browser')
+    map('n', '<leader>ms', '<cmd>LivePreview close<CR>', 'Stop preview')
+    map('n', '<leader>mt', ':Table ', 'New table (columns rows)')
+    map('n', '<leader>ma', '<cmd>Mtm<CR>', 'Toggle table auto-align')
+    map('x', '<leader>mc', ':TableFromCsv<CR>', 'CSV to table')
   end,
 })
 
@@ -331,7 +439,7 @@ vim.api.nvim_create_autocmd('BufWritePre', {
 require('blink.cmp').setup {
   keymap = { preset = 'default' },
   sources = {
-    default = { 'lsp', 'path', 'buffer', 'lazydev' },
+    default = { 'lsp', 'path', 'snippets', 'buffer', 'lazydev' },
     providers = {
       lazydev = { module = 'lazydev.integrations.blink', score_offset = 100 },
     },

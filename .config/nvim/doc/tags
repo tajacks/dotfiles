@@ -3,6 +3,7 @@ manual-code	manual.txt	/*manual-code*
 manual-find	manual.txt	/*manual-find*
 manual-jam	manual.txt	/*manual-jam*
 manual-json	manual.txt	/*manual-json*
+manual-markdown	manual.txt	/*manual-markdown*
 manual-note	manual.txt	/*manual-note*
 manual-project	manual.txt	/*manual-project*
 manual-requirements	manual.txt	/*manual-requirements*

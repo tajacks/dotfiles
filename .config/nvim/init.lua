@@ -89,7 +89,6 @@ vim.pack.add({
   { src = gh 'saghen/blink.cmp', version = vim.version.range '1.*' },
   gh 'folke/lazydev.nvim',
   gh 'MeanderingProgrammer/render-markdown.nvim',
-  gh 'brianhuster/live-preview.nvim',
   gh 'Kicamon/markdown-table-mode.nvim',
 }, { confirm = false }) -- Install on a new machine without prompting
 
@@ -163,7 +162,7 @@ vim.keymap.set('n', '<leader>?', '<cmd>help manual<CR>', { desc = 'Manual' })
 
 -- [[ Editing ]]
 require('guess-indent').setup {}
-require('mini.pairs').setup() -- Gleam only shows signature help inside a closed call
+require('mini.pairs').setup()
 
 -- Marks lines changed since the last git commit
 require('mini.diff').setup {
@@ -179,7 +178,6 @@ require('mason').setup()
 
 -- The JSON and YAML servers run on Node. Without it those files get treesitter only.
 local has_node = vim.fn.executable 'node' == 1 and vim.fn.executable 'npm' == 1
-local has_elixir = vim.fn.executable 'elixir' == 1
 
 local tools = {
   'tree-sitter-cli', -- Builds treesitter parsers
@@ -189,15 +187,12 @@ local tools = {
 if has_node then
   vim.list_extend(tools, { 'json-lsp', 'yaml-language-server' })
 end
-if has_elixir then
-  table.insert(tools, 'expert') -- Elixir language server
-end
 require('mason-tool-installer').setup { ensure_installed = tools }
 
 -- [[ Treesitter ]]
 -- Neovim bundles parsers for Lua, Markdown, Vimscript and help files
 local treesitter = require 'nvim-treesitter'
-local parsers = { 'json', 'yaml', 'gleam', 'elixir', 'heex', 'eex', 'html' }
+local parsers = { 'json', 'yaml', 'html' }
 vim.treesitter.language.register('json', 'jsonc')
 
 local function treesitter_attach(buf)
@@ -240,7 +235,7 @@ end
 
 vim.api.nvim_create_autocmd('FileType', {
   group = vim.api.nvim_create_augroup('treesitter-attach', { clear = true }),
-  pattern = { 'json', 'jsonc', 'yaml', 'gleam', 'elixir', 'eelixir', 'heex' },
+  pattern = { 'json', 'jsonc', 'yaml' },
   callback = function(args)
     treesitter_attach(args.buf)
   end,
@@ -294,34 +289,9 @@ vim.lsp.config('yamlls', {
   },
 })
 
--- The server is part of the Gleam toolchain, which Mason does not provide
-vim.lsp.config('gleam', {
-  cmd = { 'gleam', 'lsp' },
-  filetypes = { 'gleam' },
-  root_markers = { 'gleam.toml', '.git' },
-})
-
-vim.lsp.config('expert', {
-  cmd = { 'expert', '--stdio' },
-  filetypes = { 'elixir', 'eelixir', 'heex' },
-  root_dir = function(buf, on_dir)
-    -- The outer of two mix.exs files is an umbrella project's root
-    local found = vim.fs.find('mix.exs', { upward = true, limit = 2, path = vim.api.nvim_buf_get_name(buf) })
-    if #found > 0 then
-      on_dir(vim.fs.dirname(found[#found]))
-    end
-  end,
-})
-
 local servers = { 'lua_ls', 'stylua' }
 if has_node then
   vim.list_extend(servers, { 'jsonls', 'yamlls' })
-end
-if vim.fn.executable 'gleam' == 1 then
-  table.insert(servers, 'gleam')
-end
-if has_elixir then
-  table.insert(servers, 'expert')
 end
 vim.lsp.enable(servers)
 
@@ -344,7 +314,7 @@ end, { desc = 'Format buffer' })
 
 vim.api.nvim_create_autocmd('BufWritePre', {
   group = vim.api.nvim_create_augroup('format-on-save', { clear = true }),
-  pattern = { '*.lua', '*.gleam', '*.ex', '*.exs', '*.heex' },
+  pattern = { '*.lua' },
   callback = function(args)
     format(args.buf)
   end,
@@ -427,8 +397,6 @@ vim.api.nvim_create_autocmd('FileType', {
     vim.api.nvim_buf_create_user_command(buf, 'TableFromCsv', table_from_csv, { range = true })
 
     map('n', '<leader>mr', '<cmd>RenderMarkdown toggle<CR>', 'Toggle rendering')
-    map('n', '<leader>mp', '<cmd>LivePreview start<CR>', 'Preview in browser')
-    map('n', '<leader>ms', '<cmd>LivePreview close<CR>', 'Stop preview')
     map('n', '<leader>mt', ':Table ', 'New table (columns rows)')
     map('n', '<leader>ma', '<cmd>Mtm<CR>', 'Toggle table auto-align')
     map('x', '<leader>mc', ':TableFromCsv<CR>', 'CSV to table')

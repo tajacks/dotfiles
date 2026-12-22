@@ -11,10 +11,11 @@ mode unless stated, so press `<Esc>` first if in doubt.
 Press `<C-]>` on a link to follow it, and `<C-o>` to come back.
 
     Jot down a quick note ............................ |manual-note|
+    Write Markdown ................................... |manual-markdown|
     Read and edit JSON or YAML ....................... |manual-json|
     Work in a project ................................ |manual-project|
     The file tree .................................... |manual-tree|
-    Gleam, Elixir and Lua ............................ |manual-code|
+    Lua .............................................. |manual-code|
     Find things ...................................... |manual-find|
     Get out of a jam ................................. |manual-jam|
     Keep it updated .................................. |manual-update|
@@ -48,11 +49,43 @@ Start another empty buffer                  `:enew`
   elsewhere, and `p` pastes what you copied elsewhere.
 - Undo history survives closing the file.
 - A lowercase search ignores case. One capital letter makes it exact.
-- Lines wrap at 120 characters as you type.
+- Lines wrap at 120 characters as you type, except in Markdown.
 - Words already in the file are offered as you type: `<C-y>` accepts,
   `<C-e>` dismisses.
 - Brackets and quotes close themselves. Type the closing character to step
   over it. Backspace on an empty pair removes both.
+
+==============================================================================
+WRITE MARKDOWN                                               *manual-markdown*
+
+To                                          Press~
+Turn in-buffer rendering on or off          `<Space>mr`
+Insert a table (columns, then rows)         `<Space>mt`  `4 3`  `<CR>`
+Next, previous table cell                   `<Tab>`  `<S-Tab>`  in a new table
+Turn CSV or tabbed lines into a table       `V`  move  `<Space>mc`
+Toggle table auto-align                     `<Space>ma`
+Next, previous heading                      `]]`  `[[
+Outline of headings                         `gO`  then  `<CR>`  jumps
+Fold or unfold a section                    `za`
+Next, previous misspelling                  `]s`  `[s`
+Suggest a spelling                          `z=`
+Accept a word as correct                    `zg`
+
+Type one of these, then accept it from the menu with `<C-y>`:
+
+To insert                                   Type~
+A note, tip or warning box                  `callout`
+A collapsible section                       `details`
+A code block                                `code`
+A diagram                                   `mermaid`
+A title and date header                     `front`
+
+- Lines wrap on screen only, so long table rows stay on one line.
+- `j` and `k` move by screen line.
+- The line under the cursor shows its raw Markdown.
+- Leave auto-align off while filling in a new table with `<Tab>`.
+- The CSV conversion splits at every comma, including quoted ones.
+- Diagrams show as source code here.
 
 ==============================================================================
 READ AND EDIT JSON OR YAML                         *manual-json* *manual-yaml*
@@ -121,7 +154,7 @@ Show or hide hidden files                   `H`
 List every tree key                         `?`
 
 ------------------------------------------------------------------------------
-Gleam, Elixir and Lua                                            *manual-code*
+Lua                                                              *manual-code*
 
 To                                          Press~
 Show documentation                          `K`
@@ -134,9 +167,7 @@ Outline of the file                         `gO`
 Comment a line, a selection                 `gcc`  `gc`
 Hide or reopen the parameter popup          `<C-k>`  while typing
 
-- Saving formats Gleam, Elixir and Lua files.
-- The first Elixir file you open in a project takes about half a minute before
-  errors and completion appear, while the language server builds.
+- Saving formats Lua files.
 - A popup showing a function's parameters opens when you type ( and stays
   open as you add arguments.
 
@@ -222,10 +253,7 @@ The machine has to provide:
 - ripgrep, for `<Space>sf` and `<Space>sg` outside git repositories. Without
   it, both still work inside a git repository.
 - Node, for JSON and YAML errors, formatting and completion.
-- Gleam, for Gleam files.
-- Elixir, for Elixir files.
 
-Without Node, Gleam or Elixir, that language falls back to colours, folding
-and indent.
+Without Node, JSON and YAML fall back to colours, folding and indent.
 
  vim:tw=78:ts=8:sw=4:sts=4:et:ft=help:norl:

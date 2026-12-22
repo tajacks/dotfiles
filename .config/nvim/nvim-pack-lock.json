@@ -13,10 +13,6 @@
       "rev": "ff2cbcba459b637ec3fd165a2be59b7bbaeedf0d",
       "src": "https://github.com/folke/lazydev.nvim"
     },
-    "live-preview.nvim": {
-      "rev": "dad92ae9599f9b19a7dffe7d597d3376c110b818",
-      "src": "https://github.com/brianhuster/live-preview.nvim"
-    },
     "markdown-table-mode.nvim": {
       "rev": "140a33116828786ac0203bfc9f7a41ea49f41839",
       "src": "https://github.com/Kicamon/markdown-table-mode.nvim"
